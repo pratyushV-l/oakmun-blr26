@@ -92,33 +92,36 @@ const facts = [
       </section>
 
       <!-- FACTS -->
-      {!isRestricted && facts.length > 1 ? (
+      {!isRestricted && (
         <section
-          class="cm-facts cm-facts--sequence"
+          class={facts.length > 1 ? 'cm-facts cm-facts--sequence' : 'cm-facts'}
           aria-label="Committee details"
-          data-scrub="pin"
-          style={`--count:${facts.length};`}
+          data-scrub={facts.length > 1 ? 'pin' : undefined}
+          style={facts.length > 1 ? `--count:${facts.length};` : undefined}
         >
-          <div class="cm-facts__stage">
-            {facts.map((fact, index) => (
-              <div class:list={['cm-fact', { 'cm-fact--last': index === facts.length - 1 }]} style={`--i:${index};`}>
+          {facts.length > 1 ? (
+            <div class="cm-facts__stage">
+              {facts.map((fact, index) => (
+                <div
+                  class={index === facts.length - 1 ? 'cm-fact cm-fact--last' : 'cm-fact'}
+                  style={`--i:${index};`}
+                >
+                  <strong>{fact.value}</strong>
+                  <small>{fact.label}</small>
+                </div>
+              ))}
+              <div class="cm-facts__ticks" aria-hidden="true">
+                {facts.map((_, index) => <span style={`--i:${index};`}></span>)}
+              </div>
+            </div>
+          ) : (
+            facts.map((fact) => (
+              <div class="cm-fact" data-reveal="up">
                 <strong>{fact.value}</strong>
                 <small>{fact.label}</small>
               </div>
-            ))}
-            <div class="cm-facts__ticks" aria-hidden="true">
-              {facts.map((_, index) => <span style={`--i:${index};`}></span>)}
-            </div>
-          </div>
-        </section>
-      ) : !isRestricted ? (
-        <section class="cm-facts" aria-label="Committee details">
-          {facts.map((fact) => (
-            <div class="cm-fact" data-reveal="up">
-              <strong>{fact.value}</strong>
-              <small>{fact.label}</small>
-            </div>
-          ))}
+            ))
+          )}
         </section>
       )}
 

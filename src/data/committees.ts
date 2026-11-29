@@ -44,7 +44,7 @@ export const committees: Committee[] = [
     ],
   },
   {
-    id: 'h-unsc', index: 3, code: 'H-UNSC', name: 'Historical United Nations Security Council', category: 'Semi-Crisis', format: 'Double Delegate', size: 40,
+    id: 'h-unsc', index: 3, code: 'H-UNSC', name: 'Historical United Nations Security Council', category: 'Semi-Crisis', format: 'Single Delegate', size: 40,
     agenda: 'The Situation in the Occupied Arab Territories, with Special Reference to the Golan Heights',
     shortAgenda: 'The Situation in the Occupied Arab Territories',
     description: 'The Historical UNSC examines the situation in the occupied Arab territories, with special reference to the Golan Heights. Delegates must navigate territorial claims, regional security, international law, and the competing pressures of the Cold War.',
