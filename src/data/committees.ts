@@ -52,9 +52,9 @@ export const committees: Committee[] = [
     backgroundGuide: '/guides/h-unsc-background-guide.pdf',
     freezeDate: '16 December 2002',
     executiveBoard: [
-      { name: 'Joel Thomas', role: 'Co chairperson' },
-      { name: 'Dhruv Bajaj', role: 'Vice Chair' },
-      { name: 'Krish Chordia', role: 'Moderator' },
+      { name: 'Joel Thomas', role: 'Co Chair' },
+      { name: 'Kaushiik Nair', role: 'Co Chair' },
+      { name: 'Tanish Mathur', role: 'Moderator' },
     ],
   },
   {

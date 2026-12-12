@@ -1,84 +1,54 @@
-export type ScheduleKind =
-  | 'logistics'
-  | 'ceremony'
-  | 'break'
-  | 'committee'
-  | 'meal'
-  | 'social'
-  | 'venue'
-  | 'dispersal';
+type ScheduleEvent = [
+  title: string, start: string, end: string | null,
+  batch?: 'A' | 'B', venue?: string,
+];
 
-export interface ScheduleMealSlot {
-  label: string;
-  time: string;
-}
-
-export interface ScheduleItem {
-  time: string;
-  end?: string;
-  title: string;
-  kind: ScheduleKind;
-  headline?: boolean;
-  mark?: string;
-  meals?: ScheduleMealSlot[];
-}
-
-export interface ScheduleDay {
-  id: string;
-  label: string;
-  date: string;
-  items: ScheduleItem[];
-}
-
-export const scheduleDays: ScheduleDay[] = [
+export const scheduleDays: { date: string; shortDate: string; items: ScheduleEvent[] }[] = [
   {
-    id: 'day-1',
-    label: 'Day 01',
-    date: 'Dec 17',
+    date: 'Thursday, 17 Dec', shortDate: '17 December',
     items: [
-      { time: '07:30', end: '08:30', title: 'Arrival & Registration', kind: 'logistics' },
-      { time: '08:30', end: '08:45', title: 'Settling In', kind: 'logistics' },
-      { time: '08:45', end: '10:00', title: 'Opening Ceremony', kind: 'ceremony', headline: true },
-      { time: '10:00', end: '10:15', title: 'Break', kind: 'break' },
-      { time: '10:15', end: '12:15', title: 'Committee Session I', kind: 'committee', headline: true, mark: 'I' },
-      {
-        time: '12:15', end: '13:15', title: 'Lunch', kind: 'meal',
-        meals: [{ label: 'Block A', time: '12:15 – 12:45' }, { label: 'Block B', time: '12:45 – 13:15' }],
-      },
-      { time: '12:45', end: '15:00', title: 'Committee Session II', kind: 'committee', headline: true, mark: 'II' },
-      { time: '15:00', end: '16:00', title: 'Networking Hour & Break', kind: 'break' },
-      { time: '16:15', end: '18:00', title: 'Committee Session III', kind: 'committee', headline: true, mark: 'III' },
-      { time: '18:00', title: 'Dispersal', kind: 'dispersal' },
+      ['Arrival and Registration', '7:30 AM', '8:15 AM'],
+      ['Settling Down in the MPH', '8:15 AM', '8:30 AM'],
+      ['Opening Ceremony', '8:30 AM', '10:00 AM'],
+      ['Break', '10:00 AM', '10:15 AM'],
+      ['Committee Session 1', '10:15 AM', '11:40 AM', 'A'],
+      ['Committee Session 1', '10:15 AM', '12:40 PM', 'B'],
+      ['Lunch', '11:40 AM', '12:10 PM', 'A'],
+      ['Committee Session 2', '12:10 PM', '2:00 PM', 'A'],
+      ['Lunch', '12:40 PM', '1:10 PM', 'B'],
+      ['Committee Session 2', '1:10 PM', '2:00 PM', 'B'],
+      ['Dispersal', '2:00 PM', null],
     ],
   },
   {
-    id: 'day-2',
-    label: 'Day 02',
-    date: 'Dec 18',
+    date: 'Friday, 18 Dec', shortDate: '18 December',
     items: [
-      { time: '07:30', end: '08:00', title: 'Arrival & Bag Checks', kind: 'logistics' },
-      { time: '08:15', end: '10:00', title: 'Committee Session IV', kind: 'committee', headline: true, mark: 'IV' },
-      { time: '10:00', end: '10:15', title: 'Snack Break', kind: 'break' },
-      { time: '10:15', end: '13:15', title: 'Committee Session V', kind: 'committee', headline: true, mark: 'V' },
-      {
-        time: '12:30', end: '13:45', title: 'Lunch', kind: 'meal',
-        meals: [{ label: 'Block A', time: '12:30 – 13:15' }, { label: 'Block B', time: '13:15 – 13:45' }],
-      },
-      { time: '13:15', end: '15:45', title: 'Committee Session VI', kind: 'committee', headline: true, mark: 'VI' },
-      { time: '15:45', end: '16:15', title: 'Pre-Social Break', kind: 'break' },
-      { time: '16:15', end: '19:15', title: 'Socials', kind: 'social', headline: true },
+      ['Arrival and Bag Checks', '7:30 AM', '8:15 AM'],
+      ['Committee Session 3', '8:15 AM', '10:00 AM'],
+      ['Break', '10:00 AM', '10:15 AM'],
+      ['Committee Session 4', '10:15 AM', '12:50 PM'],
+      ['Lunch', '12:50 PM', '1:20 PM', 'A'],
+      ['Lunch', '1:30 PM', '2:00 PM', 'B'],
+      ['Committee Session 5', '2:00 PM', '4:15 PM'],
+      ['Socials', '4:15 PM', '7:15 PM'],
     ],
   },
   {
-    id: 'day-3',
-    label: 'Day 03',
-    date: 'Dec 19',
+    date: 'Saturday, 19 Dec', shortDate: '19 December',
     items: [
-      { time: '07:30', end: '08:15', title: 'Arrival & Bag Checks', kind: 'logistics' },
-      { time: '08:15', end: '10:55', title: 'Committee Session VII', kind: 'committee', headline: true, mark: 'VII' },
-      { time: '10:55', end: '11:15', title: 'Moving to Venue', kind: 'venue' },
-      { time: '11:15', end: '12:30', title: 'Closing Ceremony', kind: 'ceremony', headline: true },
-      { time: '12:30', end: '13:00', title: 'Dispersal', kind: 'dispersal' },
+      ['Arrival and Bag Checks', '7:30 AM', '8:15 AM'],
+      ['Committee Session 6', '8:15 AM', '10:15 AM'],
+      ['Break', '10:15 AM', '10:30 AM'],
+      ['Committee Session 7', '10:30 AM', '11:30 AM'],
+      ['Lunch', '11:30 AM', '12:00 PM', 'A', 'EYP Area'],
+      ['Lunch', '12:00 PM', '12:30 PM', 'B', 'EYP Area'],
+      ['Closing Ceremony', '12:30 PM', '2:00 PM'],
+      ['Dispersal', '2:00 PM', null],
     ],
   },
+];
+
+export const lunchBatches = [
+  { batch: 'A', total: 117, committees: 'DISEC (27), H-UNSC (20), INTERPOL (20), Alea Iacta Est (22), IPC (13), Committee X (15)' },
+  { batch: 'B', total: 121, committees: 'GA/UNGA (39), UNHRC (47), FATF (17), Lok Sabha (18)' },
 ];

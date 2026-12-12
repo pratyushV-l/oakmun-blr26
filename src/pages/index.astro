@@ -4,19 +4,8 @@ import { committees } from '../data/committees';
 import { letters } from '../data/secretariat';
 import SiteFooter from '../components/SiteFooter.astro';
 import { conference } from '../data/conference';
-import { scheduleDays, type ScheduleKind } from '../data/schedule';
+import ConferenceSchedule from '../components/ConferenceSchedule.astro';
 import { getCountdownParts } from '../scripts/countdown';
-
-const scheduleKindLabels: Record<ScheduleKind, string> = {
-  logistics: 'Logistics',
-  ceremony: 'Ceremony',
-  break: 'Break',
-  committee: 'Session',
-  meal: 'Meal',
-  social: 'Social',
-  venue: 'Transit',
-  dispersal: 'Dispersal',
-};
 
 const countdown = getCountdownParts(Date.parse(conference.countdownTarget));
 const countdownLabels = { days: 'DAYS', hours: 'HOURS', minutes: 'MINS', seconds: 'SECS' };
@@ -305,61 +294,7 @@ const introAssets = [
         <p data-reveal="up" data-reveal-delay="200">{conference.dates.toUpperCase()}</p>
       </header>
 
-      <div class="timetable" data-schedule data-reveal="up">
-        <div class="timetable__head">
-          <div class="timetable__tabs" role="tablist" aria-label="Conference day">
-            {scheduleDays.map((day, i) => (
-              <button
-                class={`timetable__tab${i === 0 ? ' is-active' : ''}`}
-                type="button"
-                role="tab"
-                id={`${day.id}-tab`}
-                aria-controls={`${day.id}-panel`}
-                aria-selected={i === 0 ? 'true' : 'false'}
-                tabindex={i === 0 ? 0 : -1}
-                data-schedule-tab
-              >
-                <span>{day.label}</span>
-                <i>{day.date}</i>
-              </button>
-            ))}
-            <span class="timetable__marker" data-schedule-marker aria-hidden="true"></span>
-          </div>
-        </div>
-
-        <div class="timetable__stage" data-schedule-stage>
-          {scheduleDays.map((day, i) => (
-            <ol
-              class={`timeline${i === 0 ? ' is-active' : ''}`}
-              role="tabpanel"
-              id={`${day.id}-panel`}
-              aria-labelledby={`${day.id}-tab`}
-              hidden={i !== 0}
-              data-schedule-panel
-              data-stagger
-            >
-              {day.items.map((item) => (
-                <li class={`timeline__item timeline__item--${item.kind}${item.headline ? ' timeline__item--headline' : ''}`} data-reveal="up">
-                  <div class="timeline__time">{item.time}{item.end && <> <span class="timeline__time-sep">–</span> {item.end}</>}</div>
-                  <span class="timeline__dot" aria-hidden="true"></span>
-                  <div class="timeline__card">
-                    {item.headline && <span class="timeline__tag">{scheduleKindLabels[item.kind]}</span>}
-                    <h3>{item.title}</h3>
-                    {item.meals && (
-                      <div class="timeline__meals">
-                        {item.meals.map((meal) => (
-                          <div class="timeline__meal"><b>{meal.label}</b><span>{meal.time}</span></div>
-                        ))}
-                      </div>
-                    )}
-                    {item.mark && <i class="timeline__mark" aria-hidden="true">{item.mark}</i>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ))}
-        </div>
-      </div>
+      <ConferenceSchedule />
     </section>
 
     <!-- 04 RESOURCES -->
@@ -448,7 +383,6 @@ const introAssets = [
     import { initCountdown } from '../scripts/countdown';
     import { initDepthField } from '../scripts/depthfield';
     import { initQrPopup } from '../scripts/qrpopup';
-    import { initSchedule } from '../scripts/schedule';
 
     initCountdown(document.querySelector<HTMLElement>('[data-countdown-target]'));
     const intro = document.getElementById('intro');
@@ -456,7 +390,6 @@ const introAssets = [
     initNav(document.getElementById('nav'));
     initMotion(document);
     initQrPopup(document.querySelector('[data-qr-popup]'));
-    initSchedule(document.querySelector('[data-schedule]'));
     initDepthField(
       document.querySelector('[data-depth-field]'),
       document.getElementById('top'),

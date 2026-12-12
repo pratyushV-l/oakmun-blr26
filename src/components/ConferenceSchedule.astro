@@ -1,0 +1,32 @@
+---
+import { lunchBatches, scheduleDays } from '../data/schedule';
+---
+
+<div class="schedule-art">
+  <a href="/conference-schedule.webp" aria-label="Open the full-size OAKMUN conference schedule">
+    <img src="/conference-schedule.webp" alt="OAKMUN conference schedule for 17–19 December 2026. A text version follows." width="1536" height="1024" loading="lazy" />
+  </a>
+  <details class="schedule-art__transcript">
+    <summary>Read the schedule as text</summary>
+    {scheduleDays.map((day, index) => (
+      <section>
+        <h3>Day {index + 1} · {day.date}</h3>
+        <ul>
+          {day.items.map(([title, start, end, batch, venue]) => (
+            <li>
+              <strong>{title}</strong>{batch && ` (Batch ${batch})`}{venue && ` (${venue})`} · {start}{end && ` – ${end}`}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <section>
+      <h3>Lunch allocation</h3>
+      <ul>
+        {lunchBatches.map(({ batch, total, committees }) => (
+          <li><strong>Batch {batch} ({total})</strong> · {committees}</li>
+        ))}
+      </ul>
+    </section>
+  </details>
+</div>
