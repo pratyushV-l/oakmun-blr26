@@ -453,8 +453,6 @@ body.is-committee-transitioning { overflow: hidden; }
   transition: border-color 420ms var(--e-out), transform 520ms var(--e-out);
 }
 .cm-seat:hover { border-color: var(--sig-30); transform: translateY(-.3rem); }
-.cm-seat__frame { display: block; aspect-ratio: 4 / 5; margin-bottom: .8rem; overflow: hidden; }
-.cm-seat__frame .skeleton { display: block; width: 100%; height: 100%; border: 0; }
 .cm-seat strong { font-size: var(--t-md); font-weight: 800; letter-spacing: -.02em; }
 .cm-seat small {
   color: var(--teal);
