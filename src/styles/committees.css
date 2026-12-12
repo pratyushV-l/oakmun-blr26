@@ -391,6 +391,28 @@ body.is-committee-transitioning { overflow: hidden; }
   padding-left: clamp(1rem, 2vw, 1.5rem);
   border-left: 2px solid var(--teal);
 }
+.cat-card__guide {
+  display: block;
+  margin-top: .6rem;
+  color: var(--teal);
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+.cm-agenda__guide {
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  background: var(--teal);
+  color: var(--navy-900);
+  font-weight: 800;
+  text-decoration: none;
+}
+.cm-agenda__guide:hover { text-decoration: underline; }
+.cm-agenda__guide:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
 .cm-agenda__status {
   color: var(--teal);
   font-size: var(--t-xxs);

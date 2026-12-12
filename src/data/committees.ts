@@ -50,7 +50,7 @@ export const committees: Committee[] = [
     description: 'The Historical UNSC examines the situation in the occupied Arab territories, with special reference to the Golan Heights. Delegates must navigate territorial claims, regional security, international law, and the competing pressures of the Cold War.',
     image: '/committees/h-unsc.png',
     backgroundGuide: '/guides/h-unsc-background-guide.pdf',
-    freezeDate: '17 December 1981',
+    freezeDate: '16 December 2002',
     executiveBoard: [
       { name: 'Joel Thomas', role: 'Co chairperson' },
       { name: 'Dhruv Bajaj', role: 'Vice Chair' },

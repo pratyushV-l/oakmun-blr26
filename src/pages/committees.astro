@@ -125,6 +125,9 @@ const searchTerms = (committee: (typeof committees)[number]) =>
               <span class="cat-card__copy">
                 <h2>{committee.confidential ? 'Committee X' : committee.name}</h2>
                 <p>{committee.confidential ? 'Details and the background guide will be released one week before the conference.' : committee.shortAgenda}</p>
+                {!committee.confidential && committee.backgroundGuide && (
+                  <span class="cat-card__guide">Background guide available</span>
+                )}
               </span>
             </a>
           ))}

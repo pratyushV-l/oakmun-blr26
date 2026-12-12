@@ -148,8 +148,8 @@ const facts = [
             {committee.agenda}
           </p>
           {committee.backgroundGuide ? (
-            <a class="cm-agenda__status" href={committee.backgroundGuide} data-reveal="up" data-reveal-delay="240">
-              Background guide · Download PDF
+            <a class="cm-agenda__guide" href={committee.backgroundGuide}>
+              Background guide (PDF) <span aria-hidden="true">→</span>
             </a>
           ) : committee.freezeDate ? (
             <span class="cm-agenda__status" data-reveal="up" data-reveal-delay="240">
