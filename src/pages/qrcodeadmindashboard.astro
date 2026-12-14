@@ -8,33 +8,43 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
 <Layout title="Delegates | OAKMUN BLR 26 Staff">
   <main class="ops-shell ops-wide">
     <header class="ops-header"><a class="ops-brand" href="/"><img src="/oakmun-mark.svg" alt="" /> OAKMUN <span>BLR 26 · CHECK-IN</span></a><nav><a class="is-active" href="#delegates">Delegates</a><a href="#attendance">Attendance scanner</a><button class="ops-link" id="logout" type="button">Sign out</button></nav></header>
+    <section class="ops-card ops-scanner" id="attendance"><p class="ops-kicker">VOLUNTEER CHECK-IN</p><h2>Attendance scanner</h2><p class="ops-muted">Choose an attendance category, then scan a QR code or search by name.</p><label class="ops-day-label" for="conference-day">Attendance category</label><select id="conference-day"><option value="1">Day 1</option><option value="2">Day 2</option><option value="4">Socials</option><option value="3">Day 3</option></select><form id="attendance-search" class="ops-form"><label>Search by name<input name="name" type="search" minlength="2" maxlength="120" required /></label><button class="ops-button ops-button--secondary" type="submit">Search</button></form><p class="ops-message" id="attendance-search-status" role="status"></p><ul id="attendance-search-results"></ul><div class="ops-camera"><video id="camera" muted playsinline></video><div class="ops-camera-empty" id="camera-empty"><span>▦</span><p>Camera preview will appear here</p></div></div><div class="ops-actions"><button class="ops-button" id="start-camera" type="button">Start camera <span>→</span></button><button class="ops-button ops-button--secondary" id="stop-camera" type="button" disabled>Stop camera</button><label class="ops-upload">Scan an image<input id="qr-file" type="file" accept="image/*" /></label></div><p class="ops-message" id="camera-message" role="status">Camera access is needed for live scanning.</p><div class="ops-result" aria-live="polite" id="scan-result"><h2>Ready when you are</h2><p class="ops-muted">Each delegate can check in once per category.</p></div></section>
     <section class="ops-heading"><p class="ops-kicker">REGISTRATION DESK</p><h1>Delegates</h1><p class="ops-muted">Add delegates and create their QR codes.</p></section>
     <div class="ops-grid">
       <section class="ops-card"><h2>Add delegate</h2><form id="delegate-form" class="ops-form"><label>Full name<input name="name" maxlength="120" required /></label><label>Email address<input name="email" type="email" required /></label><button class="ops-button" type="submit">Save & create QR <span>→</span></button><p class="ops-message" id="delegate-message" role="status"></p></form></section>
       <section class="ops-card ops-stats"><p class="ops-kicker">ON THE LIST</p><strong id="delegate-count">—</strong><span>registered delegates</span><a class="ops-button ops-button--secondary" href="#attendance">Open attendance scanner →</a></section>
     </div>
     <section class="ops-card ops-qr-panel" id="qr-panel" hidden><div><p class="ops-kicker">DELEGATE QR CODE</p><h2 id="qr-name">QR code ready</h2><p class="ops-muted" id="qr-email"></p><p class="ops-muted">Download or print this QR and give it to the delegate. Keep a copy for check-in.</p><a class="ops-button" id="qr-download" download="oakmun-delegate-qr.png">Download QR <span>↓</span></a></div><img id="delegate-qr" alt="Delegate QR code" width="240" height="240" /></section>
-    <section class="ops-card ops-list" id="delegates"><div class="ops-list-head"><div><p class="ops-kicker">REGISTRATION ROSTER</p><h2>Recent delegates</h2></div><div><button id="sync-sheets" class="ops-refresh" type="button">Copy to Sheets</button><button id="refresh" class="ops-refresh" type="button">Refresh ↻</button></div></div><div class="ops-table-wrap"><table><thead><tr><th>Delegate</th><th>Email</th><th>Attendance</th><th>Registered</th><th>Manage</th></tr></thead><tbody id="delegate-rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div><p id="list-message" class="ops-message" role="status"></p></section>
-    <section class="ops-card ops-scanner" id="attendance"><p class="ops-kicker">VOLUNTEER CHECK-IN</p><h2>Attendance scanner</h2><p class="ops-muted">Choose the conference day, then scan the delegate QR.</p><label class="ops-day-label" for="conference-day">Conference day</label><select id="conference-day"><option value="1">Day 1</option><option value="2">Day 2</option><option value="3">Day 3</option></select><div class="ops-camera"><video id="camera" muted playsinline></video><div class="ops-camera-empty" id="camera-empty"><span>▦</span><p>Camera preview will appear here</p></div></div><div class="ops-actions"><button class="ops-button" id="start-camera" type="button">Start camera <span>→</span></button><button class="ops-button ops-button--secondary" id="stop-camera" type="button" disabled>Stop camera</button><label class="ops-upload">Scan an image<input id="qr-file" type="file" accept="image/*" /></label></div><p class="ops-message" id="camera-message" role="status">Camera access is needed for live scanning.</p><div class="ops-result" aria-live="polite" id="scan-result"><h2>Ready when you are</h2><p class="ops-muted">Duplicate scans are prevented for each day.</p></div></section>
+    <section class="ops-card ops-list" id="delegates"><div class="ops-list-head"><div><p class="ops-kicker">REGISTRATION ROSTER</p><h2 id="recent-delegates-heading">Recent delegates</h2></div><div><button id="sync-sheets" class="ops-refresh" type="button">Copy to Sheets</button><button id="refresh" class="ops-refresh" type="button">Refresh ↻</button></div></div><div class="ops-table-wrap" role="region" aria-labelledby="recent-delegates-heading" tabindex="0"><table><thead><tr><th>Delegate</th><th>Email</th><th>Attendance</th><th>Registered</th><th>Manage</th></tr></thead><tbody id="delegate-rows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div><p id="list-message" class="ops-message" role="status"></p></section>
   </main>
   <script>
     import QRCode from 'qrcode';
     import { BrowserMultiFormatReader } from '@zxing/browser';
+    const loginPath = '/qrcodeadmindashboard/login';
     const rows = document.querySelector<HTMLTableSectionElement>('#delegate-rows');
     const count = document.querySelector<HTMLElement>('#delegate-count');
     const listMessage = document.querySelector<HTMLElement>('#list-message');
     const syncSheets = document.querySelector<HTMLButtonElement>('#sync-sheets');
+    const category = document.querySelector<HTMLSelectElement>('#conference-day')!;
+    const categories = Array.from(category.options, option => ({ id: Number(option.value), label: option.text }));
     const refresh = async () => {
-      const response = await fetch('/api/staff/delegates');
-      const result = await response.json();
-      if (!response.ok) { location.href = `${adminPath}/login`; return; }
+      const response = await fetch('/api/staff/delegates').catch(() => null);
+      if (response?.status === 401) { location.href = loginPath; return; }
+      const result = await response?.json().catch(() => null);
+      if (!response?.ok || !result) {
+        if (listMessage) listMessage.textContent = result?.error ?? 'Could not load delegate list. Use Refresh to try again.';
+        if (rows?.textContent?.trim() === 'Loading…') rows.replaceChildren();
+        return;
+      }
+      if (listMessage?.textContent?.startsWith('Could not load delegate list')) listMessage.textContent = '';
       if (count) count.textContent = String(result.delegates.length);
       if (!rows) return;
       rows.replaceChildren();
       for (const delegate of result.delegates) {
         const tr = document.createElement('tr');
         const present = new Set((delegate.attendance ?? []).map((entry: { conference_day: number }) => entry.conference_day));
-        const cells = [delegate.name, delegate.email, `Day 1 ${present.has(1) ? '✓' : '·'}   Day 2 ${present.has(2) ? '✓' : '·'}   Day 3 ${present.has(3) ? '✓' : '·'}`, new Date(delegate.created_at).toLocaleDateString()];
+        const attendance = categories.map(({ id, label }) => `${label} ${present.has(id) ? '✓' : '—'}`).join('   ');
+        const cells = [delegate.name, delegate.email, attendance, new Date(delegate.created_at).toLocaleDateString()];
         for (const value of cells) { const td = document.createElement('td'); td.textContent = value; tr.append(td); }
         const manage = document.createElement('td');
         const deleteButton = document.createElement('button');
@@ -104,7 +114,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
     });
     document.querySelector('#logout')?.addEventListener('click', async () => {
       await fetch('/api/staff/logout', { method: 'POST' });
-      location.href = `${adminPath}/login`;
+      location.href = loginPath;
     });
     void refresh();
 
@@ -117,6 +127,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
     const cameraMessage = document.querySelector<HTMLElement>('#camera-message');
     let controls: { stop: () => void } | undefined;
     let busy = false;
+    let lastSyncedScan: { token: string; day: string } | undefined;
     const showResult = (title: string, detail: string, kind: string) => {
       if (!scanResult) return;
       scanResult.replaceChildren();
@@ -124,25 +135,79 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
       const paragraph = document.createElement('p'); paragraph.textContent = detail;
       scanResult.append(heading, paragraph);
     };
-    const submitToken = async (token: string) => {
+    const submitCheckIn = async (delegate: { token: string } | { delegateId: string }, continuousScan = false) => {
       if (busy) return;
+      const day = category.value;
+      if (continuousScan && 'token' in delegate && lastSyncedScan?.token === delegate.token && lastSyncedScan.day === day) return;
       busy = true;
-      const day = document.querySelector<HTMLSelectElement>('#conference-day')?.value ?? '1';
-      const response = await fetch('/api/staff/check-in', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, day }) });
-      const data = await response.json();
-      if (response.ok && data.delegate) {
+      const label = category.selectedOptions[0].text;
+      showResult('Recording check-in', label, '');
+      try {
+        const response = await fetch('/api/staff/check-in', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...delegate, day }) });
+        if (response.status === 401) { location.href = loginPath; return; }
+        const data = await response.json();
+        if (!response.ok || !data.delegate) {
+          showResult('Check-in failed', data.error ?? 'Please try again.', 'ops-result-error');
+          return;
+        }
         const already = data.status === 'already_checked_in';
+        if (continuousScan && 'token' in delegate && !data.syncWarning) lastSyncedScan = { token: delegate.token, day };
+        const time = new Date(data.checkedInAt).toLocaleTimeString();
         showResult(
           already ? 'Already checked in' : 'Check-in complete',
-          `${data.delegate.name} · ${data.delegate.email} · Day ${day}${data.checkedInAt ? ` · ${new Date(data.checkedInAt).toLocaleTimeString()}` : ''}${data.syncWarning ? ` · ${data.syncWarning}` : ''}`,
-          already ? 'ops-result-warn' : 'ops-result-ok',
+          [data.delegate.name, label, time, data.syncWarning].filter(Boolean).join(' · '),
+          already || data.syncWarning ? 'ops-result-warn' : 'ops-result-ok',
         );
-      } else showResult('QR not accepted', data.error ?? 'Please try again.', 'ops-result-error');
-      window.setTimeout(() => { busy = false; }, 1400);
+        void refresh();
+      } catch {
+        showResult('Check-in could not be confirmed', 'Try again for the same category.', 'ops-result-error');
+      } finally {
+        window.setTimeout(() => { busy = false; }, 1400);
+      }
     };
+
+    const searchForm = document.querySelector<HTMLFormElement>('#attendance-search')!;
+    const searchResults = document.querySelector<HTMLUListElement>('#attendance-search-results')!;
+    const searchStatus = document.querySelector<HTMLElement>('#attendance-search-status')!;
+    const searchButton = searchForm.querySelector<HTMLButtonElement>('button')!;
+    searchForm.addEventListener('input', () => {
+      searchResults.replaceChildren();
+      searchStatus.textContent = '';
+    });
+    searchForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const name = String(new FormData(searchForm).get('name')).trim();
+      if (name.length < 2) return;
+      searchButton.disabled = true;
+      searchResults.replaceChildren();
+      searchStatus.textContent = 'Searching…';
+      try {
+        const response = await fetch('/api/staff/check-in?' + new URLSearchParams({ name }));
+        if (response.status === 401) { location.href = loginPath; return; }
+        if (!response.ok) throw new Error('Search failed');
+        const { delegates } = await response.json();
+        if (String(new FormData(searchForm).get('name')).trim() !== name) return;
+        searchStatus.textContent = delegates.length ? 'Select the matching delegate to check in.' : 'No matching delegates.';
+        for (const delegate of delegates) {
+          const row = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'ops-refresh';
+          button.textContent = `Check in ${delegate.name} (${delegate.email})`;
+          button.addEventListener('click', () => void submitCheckIn({ delegateId: delegate.id }));
+          row.append(button);
+          searchResults.append(row);
+        }
+      } catch {
+        searchStatus.textContent = 'Could not search for delegates. Please try again.';
+      } finally {
+        searchButton.disabled = false;
+      }
+    });
     start?.addEventListener('click', async () => {
       try {
-        controls = await reader.decodeFromVideoDevice(undefined, video!, (decoded) => { if (decoded) void submitToken(decoded.getText()); });
+        lastSyncedScan = undefined;
+        controls = await reader.decodeFromVideoDevice(undefined, video!, (decoded) => { if (decoded) void submitCheckIn({ token: decoded.getText() }, true); });
         if (empty) empty.hidden = true;
         if (start) start.disabled = true;
         if (stop) stop.disabled = false;
@@ -155,7 +220,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
       const file = input.files?.[0];
       if (!file) return;
       const imageUrl = URL.createObjectURL(file);
-      try { const decoded = await reader.decodeFromImageUrl(imageUrl); await submitToken(decoded.getText()); }
+      try { const decoded = await reader.decodeFromImageUrl(imageUrl); await submitCheckIn({ token: decoded.getText() }); }
       catch { showResult('Could not read QR', 'Try a clearer image or use the camera scanner.', 'ops-result-error'); }
       finally { URL.revokeObjectURL(imageUrl); input.value = ''; }
     });

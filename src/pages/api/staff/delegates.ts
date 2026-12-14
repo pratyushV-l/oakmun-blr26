@@ -5,7 +5,11 @@ import { syncToGoogleSheets } from '../../../lib/google-sheets';
 export const GET: APIRoute = async ({ request }) => {
   if (!isAdminRequest(request)) return json({ error: 'Admin sign-in required.' }, 401);
   const { data, error } = await supabaseAdmin().from('delegates').select('id,name,email,created_at,attendance(conference_day,checked_in_at)').order('created_at', { ascending: false }).limit(500);
-  if (error) return json({ error: 'Could not load delegate list.' }, 500);
+  if (error) {
+    const connectionCode = error.details?.match(/\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT)\b/)?.[0];
+    console.error('Delegate roster query failed:', error.code || connectionCode || 'unknown error');
+    return json({ error: 'Could not load delegate list.' }, 500);
+  }
   return json({ delegates: data });
 };
 

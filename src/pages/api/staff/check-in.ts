@@ -2,30 +2,52 @@ import type { APIRoute } from 'astro';
 import { hashToken, isAdminRequest, json, supabaseAdmin } from '../../../lib/attendance';
 import { syncToGoogleSheets } from '../../../lib/google-sheets';
 
+export const GET: APIRoute = async ({ request, url }) => {
+  if (!isAdminRequest(request)) return json({ error: 'Admin sign-in required.' }, 401);
+  const name = url.searchParams.get('name')?.trim() ?? '';
+  if (name.length < 2 || name.length > 120) return json({ delegates: [] });
+  const pattern = name.replace(/[\\%_*]/g, character => '\\' + character);
+  const { data, error } = await supabaseAdmin().from('delegates')
+    .select('id,name,email').ilike('name', '%' + pattern + '%').order('name').order('id').limit(25);
+  if (error) return json({ error: 'Could not search for delegates. Please try again.' }, 503);
+  return json({ delegates: data });
+};
+
 export const POST: APIRoute = async ({ request }) => {
   if (!isAdminRequest(request)) return json({ error: 'Admin sign-in required.' }, 401);
   try {
-    const { token, day } = await request.json();
-    if (typeof token !== 'string' || ![1, 2, 3].includes(Number(day))) return json({ error: 'That QR code or conference day is invalid.' }, 400);
+    const { token, delegateId, day } = await request.json();
+    const session = Number(day);
+    const hasToken = typeof token === 'string' && token.length > 0;
+    const hasDelegateId = typeof delegateId === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(delegateId);
+    if (hasToken === hasDelegateId || ![1, 2, 3, 4].includes(session)) return json({ error: 'Select a valid delegate and attendance category.' }, 400);
     const db = supabaseAdmin();
-    const emailToken = token.startsWith('email:') ? token.slice(6).trim().toLowerCase() : '';
-    const { data: delegate, error: lookupError } = emailToken
-      ? await db.from('delegates').select('id,name,email').eq('email', emailToken).maybeSingle()
-      : await db.from('delegates').select('id,name,email').eq('qr_token_hash', hashToken(token)).maybeSingle();
-    if (lookupError || !delegate) return json({ error: 'QR code not recognized. Ask the delegate to contact registration.' }, 404);
-    const { data: prior } = await db.from('attendance').select('checked_in_at').eq('delegate_id', delegate.id).eq('conference_day', Number(day)).maybeSingle();
-    if (prior) return json({ status: 'already_checked_in', delegate: { name: delegate.name, email: delegate.email }, checkedInAt: prior.checked_in_at });
-    const { data: checkIn, error } = await db.from('attendance').insert({ delegate_id: delegate.id, conference_day: Number(day), checked_in_by: 'prototype' }).select('checked_in_at').single();
-    if (error?.code === '23505') return json({ status: 'already_checked_in', delegate: { name: delegate.name, email: delegate.email } });
-    if (error || !checkIn) return json({ error: 'Could not record attendance. Please try again.' }, 500);
+    const lookup = db.from('delegates').select('id,name,email');
+    const { data: delegate, error: lookupError } = await (hasDelegateId
+      ? lookup.eq('id', delegateId)
+      : token.startsWith('email:')
+        ? lookup.eq('email', token.slice(6).trim().toLowerCase())
+        : lookup.eq('qr_token_hash', hashToken(token))).maybeSingle();
+    if (lookupError) return json({ error: 'Could not look up the delegate. Please try again.' }, 503);
+    if (!delegate) return json({ error: 'Delegate could not be found. Check the name or QR code.' }, 404);
+
+    const { data: checkIn, error } = await db.from('attendance')
+      .upsert({ delegate_id: delegate.id, conference_day: session, checked_in_by: hasDelegateId ? 'name_search' : 'qr' },
+        { onConflict: 'delegate_id,conference_day', ignoreDuplicates: true })
+      .select('checked_in_at').maybeSingle();
+    if (error) return json({ error: 'Could not record attendance. Please try again.' }, 500);
+    const existing = checkIn ? null : await db.from('attendance').select('checked_in_at')
+      .eq('delegate_id', delegate.id).eq('conference_day', session).single();
+    const checkedInAt = checkIn?.checked_in_at ?? existing?.data?.checked_in_at;
+    if (!checkedInAt) return json({ error: 'Could not verify attendance. Please try again.' }, 500);
     const sync = await syncToGoogleSheets({
       action: 'record_attendance',
       name: delegate.name,
       email: delegate.email,
-      day: Number(day),
-      checkedInAt: checkIn.checked_in_at,
+      day: session,
+      checkedInAt,
     });
-    return json({ status: 'checked_in', delegate: { name: delegate.name, email: delegate.email }, checkedInAt: checkIn.checked_in_at, syncWarning: sync.warning });
+    return json({ status: checkIn ? 'checked_in' : 'already_checked_in', delegate: { name: delegate.name, email: delegate.email }, checkedInAt, syncWarning: sync.warning });
   } catch {
     return json({ error: 'The attendance service is not configured yet.' }, 503);
   }

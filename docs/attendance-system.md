@@ -4,7 +4,7 @@ The public `/qr` page lets delegates retrieve a QR by registered email. The admi
 
 ## One-time setup
 
-1. Create a Supabase project and run `supabase/migrations/202610140001_attendance.sql` in its SQL editor.
+1. Create a Supabase project and run `supabase/migrations/202610140001_attendance.sql` followed by `supabase/migrations/202612140001_attendance_socials.sql`. For an existing database, apply just the new migration before deploying the dashboard.
 2. Add these server environment variables in the local environment and the Vercel project settings:
 
    ```env
@@ -28,35 +28,68 @@ const SYNC_SECRET = 'replace-with-the-same-long-random-value';
 
 function doPost(event) {
   const body = JSON.parse(event.postData.contents || '{}');
-  if (body.secret !== SYNC_SECRET) return respond({ error: 'Unauthorized' }, 401);
+  if (body.secret !== SYNC_SECRET) return respond({ error: 'Unauthorized' });
 
-  const sheet = getSheet();
-  const row = findEmailRow(sheet, body.email);
-  if (body.action === 'upsert_delegate') {
-    if (row === -1) sheet.appendRow([body.name, body.email, '', '', '', new Date()]);
-    else sheet.getRange(row, 1, 1, 2).setValues([[body.name, body.email]]);
-  } else if (body.action === 'delete_delegate') {
-    const rows = sheet.getDataRange().getValues();
-    for (let index = rows.length - 1; index >= 1; index -= 1) {
-      if (String(rows[index][1]).toLowerCase() === String(body.email).toLowerCase()) sheet.deleteRow(index + 1);
-    }
-  } else if (body.action === 'record_attendance') {
-    if (row === -1) sheet.appendRow([body.name, body.email, '', '', '', new Date()]);
-    const targetRow = row === -1 ? sheet.getLastRow() : row;
-    const column = { 1: 3, 2: 4, 3: 5 }[body.day];
-    if (!column) return respond({ error: 'Invalid day' }, 400);
-    sheet.getRange(targetRow, column).setValue(body.checkedInAt || new Date());
-  } else {
-    return respond({ error: 'Invalid action' }, 400);
+  const dayLabel = { 1: 'Day 1', 2: 'Day 2', 3: 'Day 3', 4: 'Socials' }[body.day];
+  if (!['upsert_delegate', 'delete_delegate', 'record_attendance'].includes(body.action) ||
+      (body.action === 'record_attendance' && !dayLabel)) {
+    return respond({ error: 'Invalid attendance request' });
   }
-  return respond({ ok: true });
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return respond({ error: 'Sheet is busy. Retry this check-in.' });
+  try {
+    const { sheet, headers } = getSheet();
+    let row = findEmailRow(sheet, body.email);
+    if (body.action === 'delete_delegate') {
+      if (row !== -1) sheet.deleteRow(row);
+    } else {
+      if (row === -1) {
+        sheet.appendRow([body.name, body.email]);
+        row = sheet.getLastRow();
+      }
+      if (dayLabel && body.action === 'record_attendance') {
+        sheet.getRange(row, headers.indexOf(dayLabel) + 1).setValue(body.checkedInAt || new Date());
+      }
+    }
+    SpreadsheetApp.flush();
+    return respond({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function getSheet() {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = spreadsheet.getSheetByName(SHEET_NAME) || spreadsheet.insertSheet(SHEET_NAME);
-  if (sheet.getLastRow() === 0) sheet.appendRow(['Name', 'Email', 'Day 1', 'Day 2', 'Day 3', 'Registered']);
-  return sheet;
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Name', 'Email', 'Day 1', 'Day 2', 'Socials', 'Day 3']);
+  }
+  const readHeaders = () => sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0];
+  let headers = readHeaders();
+  if (/^[^\s@]+@[^\s@]+$/.test(headers[1])) {
+    // The original roster has delegate records from row 1 and registration timestamps in G.
+    sheet.insertRowBefore(1);
+    sheet.getRange(1, 1, 1, 7).setValues([['Name', 'Email', 'Day 1', 'Day 2', 'Day 3', 'Socials', 'Registered']]);
+    headers = readHeaders();
+  }
+  if (headers[0] !== 'Name' || headers[1] !== 'Email' ||
+      !['Day 1', 'Day 2', 'Day 3'].every(label => headers.includes(label))) {
+    throw new Error('Unexpected attendance sheet headers. Check the configured tab.');
+  }
+  if (!headers.includes('Socials')) {
+    const registeredColumn = headers.indexOf('Registered') + 1;
+    const socialsColumn = registeredColumn || headers.length + 1;
+    if (registeredColumn) sheet.insertColumnBefore(registeredColumn);
+    else if (socialsColumn > sheet.getMaxColumns()) sheet.insertColumnAfter(sheet.getMaxColumns());
+    sheet.getRange(1, socialsColumn).setValue('Socials');
+    headers = readHeaders();
+  }
+  const registeredColumn = headers.indexOf('Registered') + 1;
+  if (registeredColumn && !sheet.isColumnHiddenByUser(registeredColumn)) {
+    sheet.hideColumns(registeredColumn);
+  }
+  return { sheet, headers };
 }
 
 function findEmailRow(sheet, email) {
@@ -65,7 +98,7 @@ function findEmailRow(sheet, email) {
   return index === -1 ? -1 : index + 2;
 }
 
-function respond(body, status) {
+function respond(body) {
   return ContentService.createTextOutput(JSON.stringify(body))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -73,7 +106,6 @@ function respond(body, status) {
 
 ## Operations
 
-- Add a delegate from the admin page. The QR is shown on screen immediately; download it before moving on.
-- Choose Day 1, Day 2, or Day 3 before scanning. Duplicate scans show the original check-in and do not create a second record.
-
-The conference dates are not currently wired to the three day labels; the labels intentionally remain Day 1–3 until the organizer supplies the exact date mapping.
+- Redeploy the existing bound Apps Script as a new version of the same web app. Keep its current sheet name and secret. On first sync, a headerless Delegates tab gets a header row above its roster. Socials uses a separate column and the legacy Registered column is hidden. The existing Day 1–3 columns retain their positions, and all existing names, emails, timestamps, and attendance cells are preserved.
+- Choose Day 1, Day 2, Socials, or Day 3, then scan a QR or search by name and select the matching email. Each delegate receives one database record per category. A repeated check-in reuses the original timestamp and retries Sheets sync.
+- If check-in succeeds with a Sheets warning, retry the same category to repair the sync.
