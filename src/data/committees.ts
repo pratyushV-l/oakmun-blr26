@@ -88,7 +88,7 @@ export const committees: Committee[] = [
     description: 'INTERPOL enables law-enforcement cooperation across national borders. Delegates will coordinate an international response to transnational scam-centre networks, weighing intelligence sharing, victim protection, sovereignty, and criminal accountability.', image: '/committees/interpol.png',
     backgroundGuide: '/guides/interpol-background-guide.pdf',
     executiveBoard: [
-      { name: 'Sourav Satish', role: 'Co chair' },
+      { name: 'Gaurav Shetty', role: 'Co chair' },
       { name: 'Suban Sudhakar', role: 'Co chair' },
       { name: 'Aadi Nair', role: 'Vice chair' },
     ],
@@ -132,14 +132,18 @@ export const committees: Committee[] = [
     ],
   },
   {
-    id: 'committee-x', index: 10, code: 'COMMITTEE X', name: 'Committee X', category: '', format: '', size: 0,
-    agenda: '', shortAgenda: '', description: 'Details and the background guide will be released one week before the conference.', image: '/committees/committee-x.png',
+    id: 'committee-x', index: 10, code: 'COMMITTEE X', name: 'Committee X', category: 'Historical Crisis Committee', format: 'Single Delegate', size: 15,
+    agenda: 'The Angolan Civil War',
+    shortAgenda: 'The Angolan Civil War',
+    description: 'Committee X is a historical crisis committee set on the day Angola gained independence. Delegates represent figures from rival Angolan movements and foreign powers as they respond to competing claims to power and Cold War intervention.',
+    image: '/committees/committee-x.png',
+    backgroundGuide: '/guides/committee-x-background-guide.pdf',
+    freezeDate: '11 November 1975',
     executiveBoard: [
       { name: 'Ashwin Thomas', role: 'Head Chair' },
       { name: 'Parthiv Dileep', role: 'Vice Chair' },
       { name: 'Divit Shetty', role: 'Moderator' },
     ],
-    confidential: true,
   },
   {
     id: 'us-senate', index: 11, code: 'US SENATE', name: 'United States Senate', category: 'Regional Legislature', format: 'Single Delegate', size: 25,
