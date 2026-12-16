@@ -16,16 +16,17 @@ export const GET: APIRoute = async ({ request, url }) => {
 export const POST: APIRoute = async ({ request }) => {
   if (!isAdminRequest(request)) return json({ error: 'Admin sign-in required.' }, 401);
   try {
-    const { token, delegateId, day, preview } = await request.json();
+    const { token: rawToken, delegateId, day, preview } = await request.json();
+    const token = typeof rawToken === 'string' ? rawToken.trim() : '';
     const session = Number(day);
-    const hasToken = typeof token === 'string' && token.length > 0;
+    const hasToken = token.length > 0;
     const hasDelegateId = typeof delegateId === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(delegateId);
     if (hasToken === hasDelegateId || ![1, 2, 3, 4].includes(session)) return json({ error: 'Select a valid delegate and attendance category.' }, 400);
     const db = supabaseAdmin();
     const lookup = db.from('delegates').select('id,name,email');
     const { data: delegate, error: lookupError } = await (hasDelegateId
       ? lookup.eq('id', delegateId)
-      : token.startsWith('email:')
+      : /^email:/i.test(token)
         ? lookup.eq('email', token.slice(6).trim().toLowerCase())
         : lookup.eq('qr_token_hash', hashToken(token))).maybeSingle();
     if (lookupError) return json({ error: 'Could not look up the delegate. Please try again.' }, 503);

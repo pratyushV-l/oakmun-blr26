@@ -32,7 +32,7 @@ import Layout from '../layouts/Layout.astro';
       const response = await fetch('/api/delegates/qr', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
       const result = await response.json();
       if (response.ok) {
-        const dataUrl = await QRCode.toDataURL(`email:${result.delegate.email}`, { width: 480, margin: 2, errorCorrectionLevel: 'H' });
+        const dataUrl = await QRCode.toDataURL(`email:${result.delegate.email}`, { width: 480, margin: 4, errorCorrectionLevel: 'H' });
         document.querySelector<HTMLImageElement>('#delegate-qr')!.src = dataUrl;
         document.querySelector<HTMLAnchorElement>('#qr-download')!.href = dataUrl;
         document.querySelector<HTMLElement>('#qr-name')!.textContent = result.delegate.name;

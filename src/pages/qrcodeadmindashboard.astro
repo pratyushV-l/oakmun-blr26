@@ -23,7 +23,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
     </section>
   </main>
   <script>
-    import { BrowserMultiFormatReader } from '@zxing/browser';
+    import { BrowserQRCodeReader } from '@zxing/browser';
     const loginPath = '/qrcodeadmindashboard/login';
     const category = document.querySelector<HTMLSelectElement>('#conference-day')!;
     const syncSheets = document.querySelector<HTMLButtonElement>('#sync-sheets');
@@ -51,7 +51,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
       location.href = loginPath;
     });
 
-    const reader = new BrowserMultiFormatReader();
+    const reader = new BrowserQRCodeReader();
     const video = document.querySelector<HTMLVideoElement>('#camera');
     const empty = document.querySelector<HTMLElement>('#camera-empty');
     const start = document.querySelector<HTMLButtonElement>('#start-camera');
@@ -106,25 +106,45 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
         body: JSON.stringify({ ...choice.target, day: choice.day, preview }),
       });
 
-    const previewScan = async (token: string, fromCamera = false) => {
-      if (busy || dialog.open) return;
+    const lookupQr = async (choice: Selection) => {
+      const firstResponse = await requestCheckIn(choice, true).catch(() => null);
+      if (firstResponse && firstResponse.status !== 404 && firstResponse.status < 500) return firstResponse;
+      await new Promise(resolve => window.setTimeout(resolve, 250));
+      return requestCheckIn(choice, true);
+    };
+
+    const showQrFailure = (token: string, detail: string) => {
+      showResult('QR lookup failed', detail, 'ops-result-error');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'ops-button ops-button--secondary';
+      retry.textContent = 'Retry QR lookup';
+      retry.addEventListener('click', () => void previewScan(token));
+      scanResult?.append(retry);
+    };
+
+    const previewScan = async (decodedText: string, fromCamera = false) => {
+      const token = decodedText.trim();
+      if (!token || busy || dialog.open) return;
       const next = selectCategory({ token });
       if (fromCamera && lastCameraScan?.token === token && lastCameraScan.day === next.day) return;
       if (fromCamera) lastCameraScan = { token, day: next.day };
       busy = true;
       showResult('Looking up QR code', next.label, '');
       try {
-        const response = await requestCheckIn(next, true);
+        const response = await lookupQr(next);
         if (response.status === 401) { location.href = loginPath; return; }
         const data = await response.json();
         if (!response.ok || !data.delegate) {
-          showResult('QR lookup failed', data.error ?? 'Try scanning again.', 'ops-result-error');
+          showQrFailure(token, response.status === 404
+            ? 'This QR code did not match a delegate. Retry or search by name.'
+            : data.error ?? 'Could not look up this QR code. Try again.');
           return;
         }
         showResult('Ready to check in', data.delegate.name, '');
         openConfirmation(next, data.delegate);
       } catch {
-        showResult('QR lookup failed', 'Try uploading the QR image or restarting the camera.', 'ops-result-error');
+        showQrFailure(token, 'Could not reach the delegate lookup. Try again.');
       } finally {
         busy = false;
       }
