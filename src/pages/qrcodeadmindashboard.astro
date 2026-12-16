@@ -26,6 +26,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
   </main>
   <script>
     import { BrowserQRCodeReader } from '@zxing/browser';
+    import jsQR from 'jsqr';
     const loginPath = '/qrcodeadmindashboard/login';
     const category = document.querySelector<HTMLSelectElement>('#conference-day')!;
     const syncSheets = document.querySelector<HTMLButtonElement>('#sync-sheets');
@@ -73,8 +74,8 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
     const scanResult = document.querySelector<HTMLElement>('#scan-result');
     const cameraMessage = document.querySelector<HTMLElement>('#camera-message');
     let controls: { stop: () => void } | undefined;
-    let nativeScanTimer: number | undefined;
-    let nativeScanInProgress = false;
+    let supplementalScanTimer: number | undefined;
+    let supplementalScanInProgress = false;
     let busy = false;
     let lastCameraScan: { token: string; day: string } | undefined;
     type CheckInTarget = { token: string } | { delegateId: string };
@@ -159,6 +160,23 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
       } catch {
         return undefined;
       }
+    };
+
+    const qrCanvas = document.createElement('canvas');
+    const qrContext = qrCanvas.getContext('2d', { willReadFrequently: true });
+    const decodeQrPixels = (source: CanvasImageSource, width: number, height: number, allowInverted = false) => {
+      if (!qrContext || !width || !height) return undefined;
+      const scale = Math.min(1, 1280 / Math.max(width, height));
+      const frameWidth = Math.max(1, Math.round(width * scale));
+      const frameHeight = Math.max(1, Math.round(height * scale));
+      if (qrCanvas.width !== frameWidth) qrCanvas.width = frameWidth;
+      if (qrCanvas.height !== frameHeight) qrCanvas.height = frameHeight;
+      qrContext.fillStyle = '#fff';
+      qrContext.fillRect(0, 0, frameWidth, frameHeight);
+      qrContext.drawImage(source, 0, 0, frameWidth, frameHeight);
+      const frame = qrContext.getImageData(0, 0, frameWidth, frameHeight);
+      const inversionAttempts = allowInverted ? 'attemptBoth' : 'dontInvert';
+      return jsQR(frame.data, frameWidth, frameHeight, { inversionAttempts })?.data;
     };
 
     const lookupQr = async (choice: Selection) => {
@@ -310,18 +328,20 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
           decoded => { if (decoded) void previewScan(decoded.getText(), true); },
         );
         const activeControls = controls;
-        if (nativeQrDetector) {
-          nativeScanTimer = window.setInterval(async () => {
-            if (nativeScanInProgress || busy || dialog.open || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
-            nativeScanInProgress = true;
-            try {
-              const token = await detectNativeQr(video);
-              if (token && controls === activeControls) void previewScan(token, true);
-            } finally {
-              nativeScanInProgress = false;
-            }
-          }, 300);
-        }
+        supplementalScanTimer = window.setInterval(async () => {
+          if (supplementalScanInProgress || busy || dialog.open || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+          supplementalScanInProgress = true;
+          try {
+            const nativeToken = await detectNativeQr(video);
+            if (controls !== activeControls || busy || dialog.open) return;
+            const token = nativeToken ?? decodeQrPixels(video, video.videoWidth, video.videoHeight);
+            if (token) void previewScan(token, true);
+          } catch {
+            // The main camera reader keeps scanning if supplemental frame decoding fails.
+          } finally {
+            supplementalScanInProgress = false;
+          }
+        }, 300);
         if (empty) empty.hidden = true;
         if (stop) stop.disabled = false;
         if (cameraMessage) cameraMessage.textContent = 'Camera is active. Hold the QR code inside the frame.';
@@ -331,7 +351,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
       }
     });
     const stopScanning = () => {
-      window.clearInterval(nativeScanTimer);
+      window.clearInterval(supplementalScanTimer);
       controls?.stop();
       controls = undefined;
     };
@@ -349,10 +369,14 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
       const imageUrl = URL.createObjectURL(file);
       try {
         let token: string | undefined;
-        if (nativeQrDetector && typeof createImageBitmap === 'function') {
+        if (typeof createImageBitmap === 'function') {
           const bitmap = await createImageBitmap(file).catch(() => undefined);
           if (bitmap) {
-            try { token = await detectNativeQr(bitmap); }
+            try {
+              token = await detectNativeQr(bitmap) ?? decodeQrPixels(bitmap, bitmap.width, bitmap.height, true);
+            } catch {
+              // Fall back to the existing image reader.
+            }
             finally { bitmap.close(); }
           }
         }
