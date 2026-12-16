@@ -49,7 +49,7 @@ function doPost(event) {
         row = sheet.getLastRow();
       }
       if (dayLabel && body.action === 'record_attendance') {
-        sheet.getRange(row, headers.indexOf(dayLabel) + 1).setValue(body.checkedInAt || new Date());
+        sheet.getRange(row, headers.indexOf(dayLabel) + 1).setValue('Yes');
       }
     }
     SpreadsheetApp.flush();

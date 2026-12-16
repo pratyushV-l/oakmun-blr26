@@ -45,7 +45,6 @@ export const POST: APIRoute = async ({ request }) => {
       name: delegate.name,
       email: delegate.email,
       day: session,
-      checkedInAt,
     });
     return json({ status: checkIn ? 'checked_in' : 'already_checked_in', delegate: { name: delegate.name, email: delegate.email }, checkedInAt, syncWarning: sync.warning });
   } catch {

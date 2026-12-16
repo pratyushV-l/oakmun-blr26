@@ -8,7 +8,6 @@ type SheetPayload = {
   name: string;
   email: string;
   day?: number;
-  checkedInAt?: string;
 };
 
 function sheetsConfig() {
@@ -31,7 +30,12 @@ export async function syncToGoogleSheets(payload: SheetPayload): Promise<SheetSy
     const response = await fetch(config.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...payload, secret: config.secret }),
+      // Older Apps Script deployments read checkedInAt as the cell value.
+      body: JSON.stringify({
+        ...payload,
+        ...(payload.action === 'record_attendance' ? { checkedInAt: 'Yes' } : {}),
+        secret: config.secret,
+      }),
       signal: controller.signal,
     });
     clearTimeout(timeout);

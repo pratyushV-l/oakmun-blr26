@@ -4,7 +4,7 @@ import { syncToGoogleSheets } from '../../../lib/google-sheets';
 
 export const POST: APIRoute = async ({ request }) => {
   if (!isAdminRequest(request)) return json({ error: 'Admin sign-in required.' }, 401);
-  const { data: delegates, error } = await supabaseAdmin().from('delegates').select('name,email,attendance(conference_day,checked_in_at)');
+  const { data: delegates, error } = await supabaseAdmin().from('delegates').select('name,email,attendance(conference_day)');
   if (error) return json({ error: 'Could not load delegates to sync.' }, 500);
 
   let synced = 0;
@@ -17,7 +17,6 @@ export const POST: APIRoute = async ({ request }) => {
         name: delegate.name,
         email: delegate.email,
         day: attendance.conference_day,
-        checkedInAt: attendance.checked_in_at,
       });
       if (!attendanceResult.ok) return json({ error: attendanceResult.warning ?? 'Google Sheets attendance sync failed.', synced }, 502);
     }

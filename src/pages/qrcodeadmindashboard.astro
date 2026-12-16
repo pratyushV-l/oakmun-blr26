@@ -43,7 +43,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
       for (const delegate of result.delegates) {
         const tr = document.createElement('tr');
         const present = new Set((delegate.attendance ?? []).map((entry: { conference_day: number }) => entry.conference_day));
-        const attendance = categories.map(({ id, label }) => `${label} ${present.has(id) ? '✓' : '—'}`).join('   ');
+        const attendance = categories.map(({ id, label }) => `${label} ${present.has(id) ? 'Yes' : '—'}`).join('   ');
         const cells = [delegate.name, delegate.email, attendance, new Date(delegate.created_at).toLocaleDateString()];
         for (const value of cells) { const td = document.createElement('td'); td.textContent = value; tr.append(td); }
         const manage = document.createElement('td');
@@ -152,10 +152,9 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
         }
         const already = data.status === 'already_checked_in';
         if (continuousScan && 'token' in delegate && !data.syncWarning) lastSyncedScan = { token: delegate.token, day };
-        const time = new Date(data.checkedInAt).toLocaleTimeString();
         showResult(
           already ? 'Already checked in' : 'Check-in complete',
-          [data.delegate.name, label, time, data.syncWarning].filter(Boolean).join(' · '),
+          [data.delegate.name, `${label}: Yes`, data.syncWarning].filter(Boolean).join(' · '),
           already || data.syncWarning ? 'ops-result-warn' : 'ops-result-ok',
         );
         void refresh();
