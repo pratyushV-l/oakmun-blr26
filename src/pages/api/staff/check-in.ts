@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 export const POST: APIRoute = async ({ request }) => {
   if (!isAdminRequest(request)) return json({ error: 'Admin sign-in required.' }, 401);
   try {
-    const { token: rawToken, delegateId, day, preview } = await request.json();
+    const { token: rawToken, delegateId, day, preview, streamResult } = await request.json();
     const token = typeof rawToken === 'string' ? rawToken.trim() : '';
     const session = Number(day);
     const hasToken = token.length > 0;
@@ -43,13 +43,36 @@ export const POST: APIRoute = async ({ request }) => {
       .eq('delegate_id', delegate.id).eq('conference_day', session).single();
     const checkedInAt = checkIn?.checked_in_at ?? existing?.data?.checked_in_at;
     if (!checkedInAt) return json({ error: 'Could not verify attendance. Please try again.' }, 500);
-    const sync = await syncToGoogleSheets({
-      action: 'record_attendance',
+    const result = { status: checkIn ? 'checked_in' : 'already_checked_in', delegate: { name: delegate.name, email: delegate.email }, checkedInAt };
+    const sheetAttendance = {
+      action: 'record_attendance' as const,
       name: delegate.name,
       email: delegate.email,
       day: session,
-    });
-    return json({ status: checkIn ? 'checked_in' : 'already_checked_in', delegate: { name: delegate.name, email: delegate.email }, checkedInAt, syncWarning: sync.warning });
+    };
+    const syncAttendance = async () => {
+      const first = await syncToGoogleSheets(sheetAttendance);
+      if (!first.retryable) return first;
+      await new Promise(resolve => setTimeout(resolve, 350));
+      return syncToGoogleSheets(sheetAttendance);
+    };
+    if (streamResult === true) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          controller.enqueue(encoder.encode(JSON.stringify(result) + '\n'));
+          const sync = await syncAttendance();
+          controller.enqueue(encoder.encode(JSON.stringify({ syncWarning: sync.warning }) + '\n'));
+          controller.close();
+        },
+      });
+      return new Response(stream, { headers: {
+        'content-type': 'application/x-ndjson; charset=utf-8',
+        'cache-control': 'no-store',
+      } });
+    }
+    const sync = await syncAttendance();
+    return json({ ...result, syncWarning: sync.warning });
   } catch {
     return json({ error: 'The attendance service is not configured yet.' }, 503);
   }

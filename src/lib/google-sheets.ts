@@ -1,6 +1,7 @@
 type SheetSyncResult = {
   ok: boolean;
   warning?: string;
+  retryable?: boolean;
 };
 
 type SheetPayload = {
@@ -24,9 +25,9 @@ export async function syncToGoogleSheets(payload: SheetPayload): Promise<SheetSy
     return { ok: false, warning: 'Google Sheets sync is not configured.' };
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
     const response = await fetch(config.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -38,13 +39,18 @@ export async function syncToGoogleSheets(payload: SheetPayload): Promise<SheetSy
       }),
       signal: controller.signal,
     });
-    clearTimeout(timeout);
-    if (!response.ok) return { ok: false, warning: `Google Sheets sync failed with status ${response.status}.` };
+    if (!response.ok) return { ok: false, retryable: response.status === 429 || response.status >= 500, warning: `Google Sheets sync failed with status ${response.status}.` };
     const result = await response.json() as { ok?: boolean; error?: string };
-    if (!result.ok) return { ok: false, warning: `Google Sheets sync was rejected${result.error ? `: ${result.error}` : '.'}` };
+    if (!result.ok) return {
+      ok: false,
+      retryable: result.error === 'Sheet is busy. Retry this check-in.',
+      warning: `Google Sheets sync was rejected${result.error ? `: ${result.error}` : '.'}`,
+    };
     return { ok: true };
   } catch (error) {
     console.error('Google Sheets sync failed.', error);
-    return { ok: false, warning: error instanceof DOMException && error.name === 'AbortError' ? 'Google Sheets sync timed out after 15 seconds.' : 'Google Sheets sync could not be reached.' };
+    return { ok: false, retryable: true, warning: error instanceof DOMException && error.name === 'AbortError' ? 'Google Sheets sync timed out after 15 seconds.' : 'Google Sheets sync could not be reached.' };
+  } finally {
+    clearTimeout(timeout);
   }
 }

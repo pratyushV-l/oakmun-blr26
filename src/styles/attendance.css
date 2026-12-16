@@ -247,6 +247,16 @@ td:nth-child(3) { color: var(--teal-pale); letter-spacing: .04em; }
   line-height: 1.15;
 }
 
+.ops-confirm-outcome {
+  margin: .75rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.ops-confirm [hidden] {
+  display: none;
+}
+
 .ops-confirm .ops-confirm-submit {
   width: 100%;
   min-height: 3.75rem;
