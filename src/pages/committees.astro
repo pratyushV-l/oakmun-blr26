@@ -84,7 +84,7 @@ const searchTerms = (committee: (typeof committees)[number]) =>
             <button class="filters__tab is-active" type="button" data-filter="all">All</button>
             <button class="filters__tab" type="button" data-filter="General Assembly">General Assembly</button>
             <button class="filters__tab" type="button" data-filter="Specialized Committee">Specialized</button>
-            <button class="filters__tab" type="button" data-filter="Semi-Crisis">Crisis</button>
+            <button class="filters__tab" type="button" data-filter="crisis">Crisis</button>
             <span class="filters__marker" aria-hidden="true"></span>
           </div>
           <label class="filters__search">
@@ -186,7 +186,8 @@ const searchTerms = (committee: (typeof committees)[number]) =>
 
       cards.forEach((card) => {
         const category = card.dataset.category || '';
-        const matchesFilter = activeFilter === 'all' || category === activeFilter;
+        const matchesFilter = activeFilter === 'all' || category === activeFilter ||
+          (activeFilter === 'crisis' && ['JCC', 'Historical Crisis Committee'].includes(category));
         const matchesSearch = matchesQuery((card.dataset.search || '').toLowerCase(), term);
         const show = matchesFilter && matchesSearch;
 

@@ -25,7 +25,7 @@ const overview = committee.description;
 const facts = [
   { label: 'Delegates', value: String(committee.size) },
   { label: 'Format', value: committee.format },
-  { label: 'Category', value: committee.category },
+  ...(committee.category ? [{ label: 'Category', value: committee.category }] : []),
 ];
 ---
 
