@@ -107,6 +107,7 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
     const cancelConfirmation = () => {
       dialog.close();
       if (!confirmButton.hidden) showResult('Check-in canceled', 'Scan a QR code or search for a delegate.', '');
+      else if ('delegateId' in selection.target) searchForm.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
     };
     cancelButton.addEventListener('click', cancelConfirmation);
     dialog.addEventListener('cancel', event => {
@@ -246,6 +247,10 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
         confirmCategory.textContent = choice.label + ' — Yes';
         confirmButton.hidden = true;
         cancelButton.textContent = 'Done';
+        if ('delegateId' in choice.target) {
+          searchForm.reset();
+          clearSearchResults();
+        }
         showResult(title, data.delegate.name + ' · ' + confirmCategory.textContent, kind);
         const warnAboutSync = (warning?: string) => {
           if (!warning || selection !== choice) return;
@@ -282,10 +287,11 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
     const searchResults = document.querySelector<HTMLUListElement>('#attendance-search-results')!;
     const searchStatus = document.querySelector<HTMLElement>('#attendance-search-status')!;
     const searchButton = searchForm.querySelector<HTMLButtonElement>('button')!;
-    searchForm.addEventListener('input', () => {
+    const clearSearchResults = () => {
       searchResults.replaceChildren();
       searchStatus.textContent = '';
-    });
+    };
+    searchForm.addEventListener('input', clearSearchResults);
     searchForm.addEventListener('submit', async event => {
       event.preventDefault();
       const name = String(new FormData(searchForm).get('name')).trim();
@@ -313,7 +319,9 @@ if (!isAdminRequest(Astro.request)) return Astro.redirect(`${adminPath}/login`);
           searchResults.append(row);
         }
       } catch {
-        searchStatus.textContent = 'Could not search for delegates. Please try again.';
+        if (String(new FormData(searchForm).get('name')).trim() === name) {
+          searchStatus.textContent = 'Could not search for delegates. Please try again.';
+        }
       } finally {
         searchButton.disabled = false;
       }
