@@ -221,3 +221,45 @@ td:nth-child(3) { color: var(--teal-pale); letter-spacing: .04em; }
   .ops-card { padding: 1.25rem; }
   .ops-heading { padding-top: 3rem; }
 }
+.ops-confirm {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 2rem), 30rem);
+  max-height: calc(100% - 2rem);
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  border: 1px solid #94bcf3;
+  border-radius: 16px;
+  background: #102c4d;
+  color: #fff;
+  box-shadow: 0 22px 70px rgb(0 0 0 / .55);
+  overflow-wrap: anywhere;
+}
+
+.ops-confirm::backdrop {
+  background: rgb(3 11 24 / .8);
+  backdrop-filter: blur(4px);
+}
+
+.ops-confirm h2 {
+  margin: .35rem 0;
+  font-size: clamp(1.65rem, 6vw, 2.35rem);
+  line-height: 1.15;
+}
+
+.ops-confirm .ops-confirm-submit {
+  width: 100%;
+  min-height: 3.75rem;
+  margin-top: 1.25rem;
+  justify-content: center;
+  border-radius: 8px;
+  background: #d1e4ff;
+  color: #102c4d;
+  font-size: 1.15rem;
+}
+
+.ops-confirm .ops-confirm-cancel {
+  display: block;
+  min-height: 2.75rem;
+  margin: .5rem auto 0;
+}

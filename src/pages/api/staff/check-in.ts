@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ request, url }) => {
 export const POST: APIRoute = async ({ request }) => {
   if (!isAdminRequest(request)) return json({ error: 'Admin sign-in required.' }, 401);
   try {
-    const { token, delegateId, day } = await request.json();
+    const { token, delegateId, day, preview } = await request.json();
     const session = Number(day);
     const hasToken = typeof token === 'string' && token.length > 0;
     const hasDelegateId = typeof delegateId === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(delegateId);
@@ -30,6 +30,8 @@ export const POST: APIRoute = async ({ request }) => {
         : lookup.eq('qr_token_hash', hashToken(token))).maybeSingle();
     if (lookupError) return json({ error: 'Could not look up the delegate. Please try again.' }, 503);
     if (!delegate) return json({ error: 'Delegate could not be found. Check the name or QR code.' }, 404);
+
+    if (preview === true) return json({ delegate: { name: delegate.name, email: delegate.email } });
 
     const { data: checkIn, error } = await db.from('attendance')
       .upsert({ delegate_id: delegate.id, conference_day: session, checked_in_by: hasDelegateId ? 'name_search' : 'qr' },
