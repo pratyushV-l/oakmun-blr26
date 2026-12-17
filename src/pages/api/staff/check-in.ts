@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request }) => {
     const session = Number(day);
     const hasToken = token.length > 0;
     const hasDelegateId = typeof delegateId === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(delegateId);
-    if (hasToken === hasDelegateId || ![1, 2, 3, 4].includes(session)) return json({ error: 'Select a valid delegate and attendance category.' }, 400);
+    if (hasToken === hasDelegateId || ![1, 2, 3].includes(session)) return json({ error: 'Select a valid delegate and attendance category.' }, 400);
     const db = supabaseAdmin();
     const lookup = db.from('delegates').select('id,name,email');
     const { data: delegate, error: lookupError } = await (hasDelegateId
